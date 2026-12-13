@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>Content Pack · Lyric Studio</title>
+    <link rel="icon" href="/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <header class="studio-topbar">
+      <a class="studio-brand" href="/">
+        <img src="/logo.svg" alt="">
+        <span>Lyric Studio</span>
+      </a>
+
+      <nav class="step-switcher" aria-label="Workflow steps">
+        <a class="step-pill" href="/">
+          <span class="step-num">1</span>
+          <span>Time Lyrics</span>
+        </a>
+        <a class="step-pill" href="/studio.html" title="Lyrics burned onto your own video clips, as MP4s">
+          <span class="step-num">2</span>
+          <span>Video Studio</span>
+        </a>
+        <a class="step-pill step-pill-alt is-active" href="/pack.html" aria-current="page" title="Full song plus hook clips, ready to edit in Final Cut Pro">
+          <span>Final Cut Pack</span>
+        </a>
+      </nav>
+
+      <details class="more-tools-menu">
+        <summary><span>More tools</span></summary>
+        <div class="more-tools-popover" role="menu">
+          <a href="/compose.html" role="menuitem">Compose<small>Arrange timed words in a shape</small></a>
+        </div>
+      </details>
+    </header>
+
+    <div class="app-layout">
+      <main class="app-shell">
+        <section class="control-panel" aria-labelledby="pack-title">
+          <div class="page-head">
+            <h1 id="pack-title">Content Pack</h1>
+            <p class="app-subtitle">The full song plus short hook clips in different lengths, looks and text styles, in one Final Cut import.</p>
+          </div>
+
+          <form id="pack-form" class="tool-form" aria-label="Content pack" onsubmit="return false">
+            <fieldset class="look-list pack-group">
+              <legend>Song</legend>
+              <label>
+                <span class="sr-only">Song</span>
+                <select id="pack-song">
+                  <option value="">Upload audio and a timing file…</option>
+                </select>
+              </label>
+              <p id="pack-song-meta" class="field-hint"></p>
+
+              <div id="pack-upload-fields" class="pack-upload-fields">
+                <label class="file-drop" for="pack-audio">
+                  <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>
+                  <span class="file-drop-text">
+                    <strong id="pack-audio-name">Choose audio</strong>
+                    <span>Song, full mix · or drop it here</span>
+                  </span>
+                  <span class="file-drop-action" aria-hidden="true">Browse</span>
+                  <input id="pack-audio" type="file" accept="audio/*,.wav,.mp3,.m4a,.aiff,.flac">
+                </label>
+
+                <label class="file-drop" for="pack-timing">
+                  <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg>
+                  <span class="file-drop-text">
+                    <strong id="pack-timing-name">Choose .csv, .json, .rtf or .lrc</strong>
+                    <span>Lyric timing · or drop it here</span>
+                  </span>
+                  <span class="file-drop-action" aria-hidden="true">Browse</span>
+                  <input id="pack-timing" type="file" accept=".csv,.json,.rtf,.lrc,text/csv,application/json">
+                </label>
+              </div>
+            </fieldset>
+
+            <fieldset class="look-list pack-group">
+              <legend>Clips <span class="inline-muted">· each choice multiplies the clip count</span></legend>
+              <div class="option-grid">
+                <label>
+                  <span>Hook clips</span>
+                  <select id="pack-hooks">
+                    <option value="0">None</option>
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                    <option value="3" selected>3</option>
+                    <option value="5">5</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Hook lengths <span class="inline-muted">· seconds</span></span>
+                  <input id="pack-hook-lengths" type="text" inputmode="decimal" value="20" placeholder="20 or 10, 20, 30">
+                </label>
+              </div>
+              <div class="look-rows">
+                <label class="toggle-row"><span>Words build up</span><input id="mode-build" type="checkbox" checked></label>
+                <label class="toggle-row"><span>One word at a time</span><input id="mode-word" type="checkbox" checked></label>
+                <label class="toggle-row"><span>Full lines</span><input id="mode-line" type="checkbox"></label>
+                <label class="toggle-row"><span>Also the full song in 16:9 for YouTube</span><input id="pack-horizontal" type="checkbox" checked></label>
+              </div>
+            </fieldset>
+
+            <fieldset id="pack-looks" class="look-list pack-group">
+              <legend>Looks <span class="inline-muted">· every hook clip is made in each look</span></legend>
+              <div class="look-rows">
+              <label class="toggle-row"><span><span class="look-chip" style="background:#a3ff12;color:#000" aria-hidden="true">Aa</span>Lime, black text</span><input type="checkbox" value="brat" checked></label>
+              <label class="toggle-row"><span><span class="look-chip" style="background:#ffffff;color:#000" aria-hidden="true">Aa</span>White, black text</span><input type="checkbox" value="deluxe"></label>
+              <label class="toggle-row"><span><span class="look-chip" style="background:linear-gradient(135deg,#3a4a5c,#1c2430);color:#fff" aria-hidden="true">Aa</span>White text over your footage</span><input type="checkbox" value="reel"></label>
+              <label class="toggle-row"><span><span class="look-chip" style="background:#000000;color:#fff" aria-hidden="true">Aa</span>Black, white text</span><input type="checkbox" value="noir"></label>
+              <label class="toggle-row"><span><span class="look-chip" style="background:#ff7ac3;color:#000" aria-hidden="true">Aa</span>Pink, black text</span><input type="checkbox" value="pop"></label>
+              <label class="toggle-row"><span><span class="look-chip" style="background:#ffe600;color:#000" aria-hidden="true">Aa</span>Yellow, black capitals</span><input type="checkbox" value="poster"></label>
+              </div>
+              <small class="field-hint">The first look you tick is used for the full-song videos.</small>
+            </fieldset>
+
+            <fieldset class="look-list pack-group">
+              <legend>Captions <span class="inline-muted">· optional, one per line</span></legend>
+              <div class="caption-ideas" role="group" aria-label="Caption ideas that invite fans to reply">
+                <span class="field-hint">Add a prompt fans can answer:</span>
+                <button type="button" class="caption-idea" data-caption="finish the lyric: {line}...">Finish the lyric</button>
+                <button type="button" class="caption-idea" data-caption="which line hit you hardest? tell me below">Which line hit?</button>
+                <button type="button" class="caption-idea" data-caption="pov: {line}">pov</button>
+                <button type="button" class="caption-idea" data-caption="duet this with your version">Duet this</button>
+                <button type="button" class="caption-idea" data-caption="who are you sending this to?">Send it to</button>
+                <button type="button" class="caption-idea" data-caption="this look or the other one? comment A or B">A or B?</button>
+              </div>
+              <label>
+                <span class="sr-only">Top captions</span>
+                <textarea id="pack-captions" rows="3" placeholder="pov: ..."></textarea>
+                <small>{line} becomes the clip's first lyric. With several captions, clips take turns using them.</small>
+              </label>
+            </fieldset>
+
+            <details class="settings-section"><summary>More settings</summary><div class="settings-content">
+              <label>
+                <span>Song name <span class="inline-muted">· optional</span></span>
+                <input id="pack-name" type="text" placeholder="Taken from the song or audio file" autocomplete="off">
+              </label>
+              <label>
+                <span>Lyrics <span class="inline-muted">· optional, sets line breaks</span></span>
+                <textarea id="pack-lyrics" rows="5" placeholder="Saved songs already know their line breaks."></textarea>
+              </label>
+              <label>
+                <span>FPS</span>
+                <input id="pack-fps" type="text" inputmode="decimal" value="30">
+              </label>
+              <label class="file-drop" for="pack-sample">
+                <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>
+                <span class="file-drop-text">
+                  <strong id="pack-sample-name">FCPXML of one title styled in Final Cut</strong>
+                  <span>Style sample · optional</span>
+                </span>
+                <input id="pack-sample" type="file" accept=".fcpxml,.xml">
+              </label>
+            </div></details>
+
+            <p id="pack-count" class="pack-count" aria-live="polite"></p>
+            <button id="pack-button" class="primary-cta" type="button">Make Content Pack</button>
+            <div id="pack-status" class="status" role="status" aria-live="polite">Choose the song.</div>
+            <div id="pack-result" class="download-actions" hidden>
+              <button id="pack-open-fcp" class="download-link" type="button">Open in Final Cut Pro</button>
+              <button id="pack-reveal" class="download-link secondary" type="button">Show in Finder</button>
+            </div>
+            <ul id="pack-projects" class="pack-projects" hidden></ul>
+          </form>
+        </section>
+      </main>
+    </div>
+    <script type="module" src="/ui.js"></script>
+    <script type="module" src="/pack.js"></script>
+  </body>
+</html>

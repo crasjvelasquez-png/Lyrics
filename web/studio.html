@@ -1,0 +1,677 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>Video Studio · Lyric Studio</title>
+    <link rel="icon" href="/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body class="studio-page">
+    <header class="studio-topbar">
+      <a class="studio-brand" href="/">
+        <img src="/logo.svg" alt="">
+        <span>Lyric Studio</span>
+      </a>
+
+      <nav class="step-switcher" aria-label="Workflow steps">
+        <a class="step-pill" href="/">
+          <span class="step-num">1</span>
+          <span>Time Lyrics</span>
+        </a>
+        <a class="step-pill is-active" href="/studio.html" aria-current="page" title="Lyrics burned onto your own video clips, as MP4s">
+          <span class="step-num">2</span>
+          <span>Video Studio</span>
+        </a>
+        <a class="step-pill step-pill-alt" href="/pack.html" title="Full song plus hook clips, ready to edit in Final Cut Pro">
+          <span>Final Cut Pack</span>
+        </a>
+      </nav>
+
+      <details class="more-tools-menu">
+        <summary><span>More tools</span></summary>
+        <div class="more-tools-popover" role="menu">
+          <a href="/compose.html" role="menuitem">Compose<small>Arrange timed words in a shape</small></a>
+        </div>
+      </details>
+    </header>
+
+    <main class="studio-workspace">
+      <!-- Left rail: Song & Clips -->
+      <aside class="studio-panel studio-left" aria-label="Song project and video clips">
+        <section class="studio-card">
+          <div class="studio-card-head">
+            <h2>Song</h2>
+            <a id="pack-link" class="studio-inline-link" href="/pack.html" title="Make hook clips of this song for Final Cut Pro">Final Cut Pack</a>
+          </div>
+
+          <label class="studio-field">
+            <span class="sr-only">Choose song project</span>
+            <select id="project-select">
+              <option value="auto">Auto-match from video</option>
+            </select>
+          </label>
+
+          <div class="song-meta-row">
+            <p id="project-meta" class="studio-meta">Loading saved songs…</p>
+            <button id="btn-swap-audio" class="studio-text-btn" type="button" hidden title="Replace the audio file while keeping your lyric timing">Swap audio…</button>
+            <input id="swap-audio-input" type="file" accept="audio/*,.wav,.mp3,.m4a,.aif,.aiff,.flac" hidden>
+          </div>
+          <div class="song-meta-row song-file-row">
+            <button id="btn-open-edit" class="studio-text-btn" type="button" hidden title="Load the clips you saved into this song">Open edit</button>
+            <button id="btn-save-edit" class="studio-text-btn" type="button" title="Save your clips, trims and looks into this song (Cmd+S)">Save</button>
+            <button id="btn-save-as" class="studio-text-btn" type="button" title="Save a copy of this song and its clips under a new name">Save as…</button>
+            <p id="edit-save-status" class="studio-meta" aria-live="polite"></p>
+          </div>
+          <form id="save-as-form" class="song-meta-row song-file-row" hidden>
+            <label class="studio-field">
+              <span class="sr-only">New song name</span>
+              <input id="save-as-name" type="text" maxlength="80" placeholder="New name">
+            </label>
+            <button class="studio-text-btn" type="submit">Save copy</button>
+            <button id="save-as-cancel" class="studio-text-btn" type="button">Cancel</button>
+          </form>
+          <audio id="song-audio" preload="auto" hidden></audio>
+        </section>
+
+        <section class="studio-card studio-clips-card">
+          <div class="studio-card-head">
+            <h2>Clips</h2>
+            <span id="clip-count" class="studio-count">0 clips</span>
+          </div>
+
+          <label id="video-dropzone" class="video-dropzone" for="video-upload-input">
+            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="5" width="14" height="14" rx="2"/>
+              <path d="M17 10l4-2v8l-4-2"/>
+            </svg>
+            <div class="video-dropzone-copy">
+              <strong>Add video clips</strong>
+              <span>Drop or browse · MP4, MOV, M4V, WebM</span>
+            </div>
+            <input id="video-upload-input" type="file" accept="video/*,.mp4,.mov,.m4v,.webm" multiple>
+          </label>
+
+          <div id="clip-queue" class="clip-queue" aria-live="polite">
+            <p class="clip-queue-empty">No clips added yet.</p>
+          </div>
+        </section>
+      </aside>
+
+      <!-- Center stage: Live Video Preview, Transport & Place in Song -->
+      <section class="studio-center" aria-label="Live video preview">
+        <div id="stage-bar" class="stage-bar" hidden>
+          <div class="stage-bar-left">
+            <span id="stage-clip-name" class="stage-clip-name"></span>
+            <button id="stage-audio-pill" class="stage-meta-pill" type="button" title="Switch preview and export sound">
+              <svg class="ui-icon ui-icon-xs" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 12V3.5l7-1.5v8.5"/><circle cx="4" cy="12" r="2"/><circle cx="11" cy="10.5" r="2"/></svg>
+              <span id="stage-audio-pill-text">Song audio</span>
+            </button>
+            <button id="btn-safe-zones" class="stage-meta-pill" type="button" aria-pressed="false" title="Show TikTok and Reels button safe zones (preview only)">
+              <svg class="ui-icon ui-icon-xs" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="1.5" width="11" height="13" rx="1.8"/><path d="M5 4.5h6M5 11.5h6"/></svg>
+              <span>Safe zones</span>
+            </button>
+          </div>
+          <div id="stage-frame-bar" class="stage-frame-bar" role="group" aria-label="Preview frame size"></div>
+        </div>
+
+        <div id="stage-frame" class="studio-stage-frame">
+          <div id="stage-empty" class="studio-stage-empty">
+            <svg class="ui-icon stage-empty-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="16" rx="2.5"/>
+              <path d="M10 9l5 3-5 3V9z"/>
+            </svg>
+            <h2>Drop your finished video here</h2>
+            <p>Edit and color it however you like first. We find its spot in the song and put the lyrics on top.</p>
+            <button id="stage-choose-video" type="button">Choose video clips</button>
+          </div>
+
+          <div id="stage-player" class="studio-stage-player" hidden>
+            <video id="preview-video" playsinline preload="auto"></video>
+            <canvas id="preview-canvas" aria-label="Live lyric overlay preview"></canvas>
+            <div id="stage-safe-zones" class="stage-safe-zones" hidden aria-hidden="true">
+              <div class="safe-zone-top"><span>Top UI</span></div>
+              <div class="safe-zone-right"><span>Buttons</span></div>
+              <div class="safe-zone-bottom"><span>Caption &amp; sound</span></div>
+              <div class="safe-zone-frame"></div>
+            </div>
+            <div id="stage-guide-line" class="stage-guide-line" hidden aria-hidden="true"></div>
+            <div id="stage-pos-pill" class="stage-pos-pill" hidden aria-hidden="true">50%</div>
+            <div id="stage-play-flash" class="stage-play-flash" aria-hidden="true">
+              <svg class="ui-icon" data-flash="play" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5z"/></svg>
+              <svg class="ui-icon" data-flash="pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+            </div>
+          </div>
+        </div>
+
+        <div id="transport-bar" class="studio-transport" aria-label="Video playback controls">
+          <button id="btn-play" class="transport-play" type="button" disabled aria-label="Play" title="Play (Space)" data-state="paused">
+            <svg class="ui-icon transport-play-icon" data-show="play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5z"/></svg>
+            <svg class="ui-icon" data-show="pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+          </button>
+          <input id="video-scrubber" class="transport-scrubber" type="range" min="0" max="0" step="0.01" value="0" disabled aria-label="Video timeline">
+          <output id="video-time" class="transport-time">0:00 / 0:00</output>
+          <button id="btn-mute" class="transport-mute" type="button" disabled aria-label="Mute" title="Mute (M)" data-state="sound">
+            <svg class="ui-icon" data-show="sound" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+            <svg class="ui-icon" data-show="muted" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/></svg>
+          </button>
+        </div>
+
+        <!-- Trim & Multi-Moment Slicer bar -->
+        <section id="clip-trim-bar" class="studio-card trim-strip" aria-label="Clip window and moments" hidden>
+          <div class="trim-strip-row">
+            <div class="trim-strip-info">
+              <span class="sync-strip-title">Clip window</span>
+              <span id="trim-range-readout" class="sync-readout">0:00 – 0:00</span>
+              <span id="trim-dur-badge" class="trim-dur-badge">0.0s</span>
+            </div>
+            <div class="trim-strip-actions">
+              <button id="btn-trim-in" class="secondary-action studio-btn-sm" type="button" title="Start this clip at the current playback spot">Set start</button>
+              <button id="btn-trim-out" class="secondary-action studio-btn-sm" type="button" title="End this clip at the current playback spot">Set end</button>
+              <button id="btn-trim-reset" class="studio-text-btn" type="button" hidden>Full clip</button>
+              <button id="btn-slice-moment" class="secondary-action studio-btn-sm trim-moment-btn" type="button" title="Duplicate this video as another clip starting after this moment">+ New moment</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Integrated Place in Song bar right beneath playback -->
+        <section id="sync-nudge-card" class="studio-card sync-strip" aria-label="Place in song" hidden>
+          <div class="sync-strip-top">
+            <div class="sync-strip-info">
+              <span class="sync-strip-title">Place in song</span>
+              <span id="sync-offset-readout" class="sync-readout">0:00.00</span>
+              <span id="sync-status-pill" class="sync-status-pill" hidden></span>
+            </div>
+            <button id="btn-sync-toggle" class="sync-toggle-btn" type="button" aria-expanded="false" aria-controls="sync-adjust-panel">
+              <span>Adjust timing</span>
+              <svg class="ui-icon ui-icon-xs" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5"/></svg>
+            </button>
+          </div>
+
+          <div id="song-map" class="song-map" title="Where this clip sits in the whole song — click inside the blue bar to jump">
+            <div id="song-map-range" class="song-map-range"></div>
+            <div id="song-map-head" class="song-map-head" hidden></div>
+          </div>
+          <p id="song-place-text" class="studio-meta song-place-text"></p>
+
+          <div id="sync-adjust-panel" class="sync-adjust-panel" hidden>
+            <div class="sync-adjust-grid">
+              <label class="studio-field">
+                <span class="studio-label">Clip starts on</span>
+                <select id="place-line-select" aria-describedby="song-place-text">
+                  <option value="">Found by sound (auto-match)</option>
+                </select>
+              </label>
+
+              <div class="sync-nudge-box">
+                <div class="sync-nudge-head">
+                  <span class="studio-label">Fine-tune</span>
+                  <button id="nudge-reset" class="studio-text-btn" type="button" hidden>Reset</button>
+                </div>
+
+                <div class="nudge-slider-row">
+                  <span class="nudge-bound">−2s</span>
+                  <input id="nudge-slider" class="range-centered" type="range" min="-2" max="2" step="0.01" value="0" aria-label="Fine-tune lyric sync offset">
+                  <span class="nudge-bound">+2s</span>
+                </div>
+
+                <div class="nudge-btn-row">
+                  <button id="nudge-minus" class="secondary-action studio-btn-sm" type="button">−0.05s</button>
+                  <span id="nudge-delta-readout" class="nudge-delta">0.00s</span>
+                  <button id="nudge-plus" class="secondary-action studio-btn-sm" type="button">+0.05s</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <p class="transport-hint"><kbd>Space</kbd> play · <kbd>←</kbd><kbd>→</kbd> skip · <kbd>M</kbd> mute · drag video to move lyrics</p>
+      </section>
+
+      <!-- Right inspector: Presets, Text, Look, Export -->
+      <aside class="studio-panel studio-right" aria-label="Style and export settings">
+        <div class="studio-tabs" role="tablist" aria-label="Inspector sections">
+          <button class="studio-tab is-active" role="tab" aria-selected="true" data-tab="presets" type="button">Styles</button>
+          <button class="studio-tab" role="tab" aria-selected="false" data-tab="text" type="button">Text</button>
+          <button class="studio-tab" role="tab" aria-selected="false" data-tab="look" type="button">Video</button>
+          <button class="studio-tab" role="tab" aria-selected="false" data-tab="export" type="button">Export</button>
+        </div>
+
+        <div class="studio-tab-body">
+          <!-- Tab 1: Presets -->
+          <div id="tab-presets" class="studio-tab-panel" role="tabpanel">
+            <div id="look-target" class="look-target" hidden>
+              <p id="look-target-text" class="studio-meta" aria-live="polite"></p>
+              <div id="batch-looks" class="batch-looks" hidden>
+                <button id="btn-mix-looks" class="secondary-action studio-btn-sm" type="button">Vary clip looks</button>
+                <button id="btn-same-look" class="studio-text-btn" type="button">Apply to all</button>
+              </div>
+            </div>
+
+            <div id="era-kit-bar" class="era-kit-bar" hidden>
+              <div class="era-kit-info">
+                <strong id="era-kit-title">Song Era</strong>
+                <span id="era-kit-sub" class="studio-meta">Pin 2–3 looks to lock this song's visual world.</span>
+              </div>
+              <button id="btn-era-clear" class="studio-text-btn" type="button" hidden>Clear</button>
+            </div>
+
+            <p class="studio-helper-callout">Pick a style, then fine-tune it in Text. Drag on the video to move the lyrics up or down.</p>
+            <div id="presets-grid" class="presets-grid">
+              <p class="studio-meta">Loading styles…</p>
+            </div>
+
+            <form id="save-preset-form" class="save-preset-form" onsubmit="return false">
+              <label class="studio-field">
+                <span>Save this look as a style</span>
+                <div class="save-preset-row">
+                  <input id="preset-name-input" type="text" placeholder="e.g. Late Night Gold" maxlength="40" autocomplete="off">
+                  <button id="btn-save-preset" type="submit" class="secondary-action studio-btn-sm">Save</button>
+                </div>
+              </label>
+            </form>
+          </div>
+
+          <!-- Tab 2: Text -->
+          <div id="tab-text" class="studio-tab-panel" role="tabpanel" hidden>
+            <div class="inspector-section">
+              <div class="studio-control-group">
+                <label class="studio-field">
+                  <span class="studio-label">Top hook line <small class="studio-label-opt">(optional)</small></span>
+                  <input id="ctrl-hook-text" type="text" maxlength="140" placeholder="e.g. wrote this at 3am after..." autocomplete="off">
+                </label>
+                <div class="segmented-control" role="radiogroup" aria-label="How long the top hook stays on screen">
+                  <label><input type="radio" name="hook_duration" value="0" checked><span>Full clip</span></label>
+                  <label><input type="radio" name="hook_duration" value="3"><span>First 3s</span></label>
+                  <label><input type="radio" name="hook_duration" value="5"><span>First 5s</span></label>
+                </div>
+              </div>
+            </div>
+
+            <div class="inspector-section">
+              <div class="studio-control-group">
+                <span class="studio-label">How words appear</span>
+                <div class="segmented-control" role="radiogroup" aria-label="How words appear">
+                  <label>
+                    <input type="radio" name="display_mode" value="words" checked>
+                    <span>A few words</span>
+                  </label>
+                  <label>
+                    <input type="radio" name="display_mode" value="lines">
+                    <span>Whole lines</span>
+                  </label>
+                  <label>
+                    <input type="radio" name="display_mode" value="stack">
+                    <span>Stacked</span>
+                  </label>
+                </div>
+              </div>
+
+              <div id="density-lines-wrap" class="studio-control-group" hidden>
+                <div class="slider-header">
+                  <label for="ctrl-lines-visible">Lines on screen</label>
+                  <output id="val-lines-visible">2</output>
+                </div>
+                <input id="ctrl-lines-visible" type="range" min="1" max="4" step="1" value="2">
+              </div>
+
+              <div id="density-words-wrap" class="studio-control-group">
+                <div class="slider-header">
+                  <label for="ctrl-words-per-chunk">Words at a time</label>
+                  <output id="val-words-per-chunk">3</output>
+                </div>
+                <input id="ctrl-words-per-chunk" type="range" min="1" max="8" step="1" value="3">
+              </div>
+
+              <div class="studio-control-group">
+                <span class="studio-label">Animation</span>
+                <div id="animation-picker" class="pill-grid" role="radiogroup" aria-label="Text animation">
+                  <label><input type="radio" name="animation" value="pop" checked><span>Pop</span></label>
+                  <label><input type="radio" name="animation" value="karaoke"><span>Karaoke</span></label>
+                  <label><input type="radio" name="animation" value="fade"><span>Fade</span></label>
+                  <label><input type="radio" name="animation" value="slide"><span>Slide</span></label>
+                  <label><input type="radio" name="animation" value="typewriter"><span>Typewriter</span></label>
+                  <label><input type="radio" name="animation" value="none"><span>None</span></label>
+                </div>
+              </div>
+            </div>
+
+            <div class="inspector-section">
+              <div class="studio-control-group">
+                <span class="studio-label">Font</span>
+                <div id="font-picker" class="font-picker" role="radiogroup" aria-label="Font family"></div>
+              </div>
+
+              <div class="studio-control-group">
+                <div class="slider-header">
+                  <label for="ctrl-font-size">Text size</label>
+                  <output id="val-font-size">72</output>
+                </div>
+                <input id="ctrl-font-size" type="range" min="28" max="140" step="2" value="72">
+              </div>
+
+              <div class="studio-control-group">
+                <div class="slider-header">
+                  <label for="ctrl-position-y">Height on screen</label>
+                  <output id="val-position-y">55%</output>
+                </div>
+                <input id="ctrl-position-y" type="range" min="12" max="88" step="1" value="55">
+              </div>
+              <div class="studio-control-group">
+                <span class="studio-label">Line up</span>
+                <div class="segmented-control" role="radiogroup" aria-label="Text alignment">
+                  <label><input type="radio" name="text_align" value="left"><span>Left</span></label>
+                  <label><input type="radio" name="text_align" value="center" checked><span>Center</span></label>
+                  <label><input type="radio" name="text_align" value="right"><span>Right</span></label>
+                </div>
+              </div>
+              <div class="studio-control-group">
+                <span class="studio-label">Letters</span>
+                <div class="segmented-control" role="radiogroup" aria-label="Letter case">
+                  <label><input type="radio" name="letter_case" value="as_typed" checked><span>As typed</span></label>
+                  <label><input type="radio" name="letter_case" value="lower"><span>lowercase</span></label>
+                  <label><input type="radio" name="letter_case" value="upper"><span>CAPS</span></label>
+                </div>
+              </div>
+            </div>
+
+            <div class="inspector-section">
+              <div class="studio-control-group">
+                <span class="studio-label">Text color</span>
+                <div class="color-swatch-row" data-color-target="text_color">
+                  <button type="button" class="swatch" data-color="#FFFFFF" style="--swatch:#FFFFFF" aria-label="White"></button>
+                  <button type="button" class="swatch" data-color="#FFE600" style="--swatch:#FFE600" aria-label="Yellow"></button>
+                  <button type="button" class="swatch" data-color="#F5E6D3" style="--swatch:#F5E6D3" aria-label="Warm Cream"></button>
+                  <button type="button" class="swatch" data-color="#000000" style="--swatch:#000000" aria-label="Black"></button>
+                  <input id="ctrl-text-color" type="color" value="#FFFFFF" aria-label="Custom text color">
+                </div>
+              </div>
+
+              <div class="studio-control-group">
+                <span class="studio-label">Active highlight</span>
+                <div class="color-swatch-row" data-color-target="highlight_color">
+                  <button type="button" class="swatch" data-color="#FFE600" style="--swatch:#FFE600" aria-label="Yellow"></button>
+                  <button type="button" class="swatch" data-color="#FF3B5C" style="--swatch:#FF3B5C" aria-label="TikTok Red"></button>
+                  <button type="button" class="swatch" data-color="#25F4EE" style="--swatch:#25F4EE" aria-label="Cyan"></button>
+                  <button type="button" class="swatch" data-color="#A3FF12" style="--swatch:#A3FF12" aria-label="Neon Lime"></button>
+                  <button type="button" class="swatch" data-color="#FFFFFF" style="--swatch:#FFFFFF" aria-label="White"></button>
+                  <input id="ctrl-highlight-color" type="color" value="#FFE600" aria-label="Custom highlight color">
+                </div>
+              </div>
+
+              <div class="studio-control-group">
+                <div class="slider-header">
+                  <label for="ctrl-stroke-width">Outline width</label>
+                  <output id="val-stroke-width">6</output>
+                </div>
+                <input id="ctrl-stroke-width" type="range" min="0" max="16" step="1" value="6">
+              </div>
+
+              <div class="studio-toggles">
+                <label class="toggle-row">
+                  <span>Drop shadow</span>
+                  <input id="ctrl-shadow" type="checkbox" checked>
+                </label>
+                <label class="toggle-row">
+                  <span>Neon glow</span>
+                  <input id="ctrl-glow" type="checkbox">
+                </label>
+                <label class="toggle-row">
+                  <span>Background pill</span>
+                  <input id="ctrl-box-enabled" type="checkbox">
+                </label>
+              </div>
+
+              <div id="box-bg-options" class="studio-subbox" hidden>
+                <div class="segmented-control" role="radiogroup" aria-label="Pill color">
+                  <label><input type="radio" name="box_bg_color" value="#000000" checked><span>Black pill</span></label>
+                  <label><input type="radio" name="box_bg_color" value="#FFFFFF"><span>White pill</span></label>
+                </div>
+                <div class="studio-control-group">
+                  <div class="slider-header">
+                    <label for="ctrl-box-opacity">Pill opacity</label>
+                    <output id="val-box-opacity">65%</output>
+                  </div>
+                  <input id="ctrl-box-opacity" type="range" min="15" max="100" step="5" value="65">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 3: Video Look -->
+          <div id="tab-look" class="studio-tab-panel" role="tabpanel" hidden>
+            <p class="studio-helper-callout">Already colored your video? Leave this on Original. Lyric styles never change your footage.</p>
+            <div class="studio-control-group">
+              <div class="slider-header">
+                <span class="studio-label">Color grade</span>
+                <button id="btn-reset-look" class="studio-text-btn" type="button" hidden>Reset look</button>
+              </div>
+              <div id="grade-picker" class="grade-grid" role="radiogroup" aria-label="Color grade">
+                <label class="grade-option"><input type="radio" name="color_grade" value="none" checked><span class="grade-card"><span class="grade-swatch grade-none" aria-hidden="true"></span><span>Original</span></span></label>
+                <label class="grade-option"><input type="radio" name="color_grade" value="moody"><span class="grade-card"><span class="grade-swatch grade-moody" aria-hidden="true"></span><span>Moody</span></span></label>
+                <label class="grade-option"><input type="radio" name="color_grade" value="warm"><span class="grade-card"><span class="grade-swatch grade-warm" aria-hidden="true"></span><span>Warm Film</span></span></label>
+                <label class="grade-option"><input type="radio" name="color_grade" value="bw"><span class="grade-card"><span class="grade-swatch grade-bw" aria-hidden="true"></span><span>B&amp;W</span></span></label>
+                <label class="grade-option"><input type="radio" name="color_grade" value="contrast"><span class="grade-card"><span class="grade-swatch grade-contrast" aria-hidden="true"></span><span>High Contrast</span></span></label>
+              </div>
+            </div>
+
+            <div class="inspector-section">
+              <div class="studio-control-group">
+                <div class="slider-header">
+                  <label for="ctrl-grain">Film grain</label>
+                  <output id="val-grain">0%</output>
+                </div>
+                <input id="ctrl-grain" type="range" min="0" max="100" step="2" value="0">
+              </div>
+
+              <div class="studio-control-group">
+                <div class="slider-header">
+                  <label for="ctrl-vignette">Vignette</label>
+                  <output id="val-vignette">15%</output>
+                </div>
+                <input id="ctrl-vignette" type="range" min="0" max="100" step="2" value="15">
+              </div>
+
+              <div class="studio-control-group">
+                <div class="slider-header">
+                  <label for="ctrl-dim">Dim video</label>
+                  <output id="val-dim">10%</output>
+                </div>
+                <input id="ctrl-dim" type="range" min="0" max="100" step="2" value="10">
+                <p class="studio-helper">Darkens footage slightly so lyrics stay crisp</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 4: Export Settings -->
+          <div id="tab-export" class="studio-tab-panel" role="tabpanel" hidden>
+            <div class="studio-control-group">
+              <span class="studio-label">Frame sizes</span>
+              <div id="export-frames" class="frame-grid" role="group" aria-label="Export sizes">
+                <label class="frame-card">
+                  <input type="checkbox" name="output_frame" value="original" checked>
+                  <span class="frame-card-body">
+                    <span class="frame-shape frame-shape-orig" aria-hidden="true"></span>
+                    <span class="frame-copy"><strong>Original</strong><small>Keep clip shape</small></span>
+                  </span>
+                </label>
+                <label class="frame-card">
+                  <input type="checkbox" name="output_frame" value="9x16">
+                  <span class="frame-card-body">
+                    <span class="frame-shape frame-shape-9x16" aria-hidden="true"></span>
+                    <span class="frame-copy"><strong>9:16</strong><small>Reels · TikTok</small></span>
+                  </span>
+                </label>
+                <label class="frame-card">
+                  <input type="checkbox" name="output_frame" value="4x5">
+                  <span class="frame-card-body">
+                    <span class="frame-shape frame-shape-4x5" aria-hidden="true"></span>
+                    <span class="frame-copy"><strong>4:5</strong><small>Feed portrait</small></span>
+                  </span>
+                </label>
+                <label class="frame-card">
+                  <input type="checkbox" name="output_frame" value="1x1">
+                  <span class="frame-card-body">
+                    <span class="frame-shape frame-shape-1x1" aria-hidden="true"></span>
+                    <span class="frame-copy"><strong>1:1</strong><small>Square</small></span>
+                  </span>
+                </label>
+                <label class="frame-card">
+                  <input type="checkbox" name="output_frame" value="4x3">
+                  <span class="frame-card-body">
+                    <span class="frame-shape frame-shape-4x3" aria-hidden="true"></span>
+                    <span class="frame-copy"><strong>4:3</strong><small>Classic</small></span>
+                  </span>
+                </label>
+                <label class="frame-card">
+                  <input type="checkbox" name="output_frame" value="16x9">
+                  <span class="frame-card-body">
+                    <span class="frame-shape frame-shape-16x9" aria-hidden="true"></span>
+                    <span class="frame-copy"><strong>16:9</strong><small>YouTube</small></span>
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <div class="inspector-section">
+              <div class="studio-control-group">
+                <span class="studio-label">Quality</span>
+                <div class="segmented-control" role="radiogroup" aria-label="Export quality">
+                  <label><input type="radio" name="export_quality" value="1080" checked><span>HD 1080</span></label>
+                  <label><input type="radio" name="export_quality" value="4k"><span>4K</span></label>
+                </div>
+                <p id="quality-hint" class="studio-helper" hidden>4K takes longer to render.</p>
+              </div>
+
+              <div class="studio-control-group">
+                <span class="studio-label">Sound</span>
+                <div class="segmented-control" role="radiogroup" aria-label="Sound in the exported video">
+                  <label><input type="radio" name="export_sound" value="song" checked><span>Song audio</span></label>
+                  <label><input type="radio" name="export_sound" value="clip"><span>Clip's sound</span></label>
+                </div>
+                <p id="sound-hint" class="studio-helper">Uses your saved song from this clip's spot.</p>
+              </div>
+            </div>
+
+            <div class="export-summary-box">
+              <p id="export-summary" class="studio-meta"></p>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Sticky Export Footer -->
+    <footer class="studio-export-bar" aria-label="Export video">
+      <div class="export-status-area">
+        <div class="export-progress-wrap" id="export-progress-wrap" hidden>
+          <div id="export-progress-fill" class="export-progress-fill" style="width: 0%"></div>
+        </div>
+        <div class="export-status-line">
+          <div id="export-status-text" class="export-status-text" role="status" aria-live="polite">
+            Add a video clip to preview and export your lyric video.
+          </div>
+          <button id="export-settings-chip" class="export-settings-chip" type="button" title="Change export size, quality, or sound">
+            Original · HD 1080 · Song audio
+          </button>
+        </div>
+      </div>
+
+      <div class="export-actions">
+        <a id="btn-download-mp4" class="download-link" hidden>Download MP4</a>
+        <button id="btn-open-exports" class="ghost-action" type="button" title="Open your Exports folder in Finder">
+          <svg class="ui-icon ui-icon-sm" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h2.8l1.2 1.5h5A1.5 1.5 0 0 1 14 6v5.5A1.5 1.5 0 0 1 12.5 13h-9A1.5 1.5 0 0 1 2 11.5v-7z"/></svg>
+          <span>Exports</span>
+        </button>
+        <button id="btn-trial-reels" class="secondary-action" type="button" disabled title="Make up to 10 slightly varied versions for Instagram Trial Reels">Trial Reels</button>
+        <button id="btn-export-all" class="secondary-action" type="button" hidden>Export All</button>
+        <button id="btn-export-one" type="button" disabled>Export Video</button>
+      </div>
+    </footer>
+
+    <!-- Trial Reels Variation Dialog -->
+    <dialog id="trial-reels-dialog" class="trial-dialog" aria-labelledby="trial-dialog-title">
+      <div class="trial-dialog-head">
+        <div>
+          <h2 id="trial-dialog-title">Trial Reels</h2>
+          <p class="trial-dialog-sub">Export up to 10 subtly varied takes of this clip so each upload feels fresh.</p>
+        </div>
+        <button id="btn-trial-close" class="trial-close-btn" type="button" aria-label="Close">
+          <svg class="ui-icon ui-icon-sm" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+        </button>
+      </div>
+
+      <div class="trial-dialog-body">
+        <div class="studio-control-group">
+          <div class="slider-header">
+            <label for="trial-count">How many versions</label>
+            <output id="val-trial-count">5 videos</output>
+          </div>
+          <input id="trial-count" type="range" min="2" max="10" step="1" value="5">
+        </div>
+
+        <div class="studio-control-group">
+          <label class="studio-field">
+            <span class="studio-label">Hook angles <small class="studio-label-opt">(optional · one per line)</small></span>
+            <textarea id="trial-hooks-input" class="trial-hooks-textarea" rows="3" placeholder="Each take rotates through your hooks, e.g.&#10;wrote this at 3am after...&#10;the part that actually hits"></textarea>
+          </label>
+          <div class="trial-hook-chips" aria-label="Hook starter ideas">
+            <button type="button" class="trial-hook-chip" data-hook="wrote this at 3am and almost deleted it">+ 3am story</button>
+            <button type="button" class="trial-hook-chip" data-hook="the part of the song that actually hits">+ hits hardest</button>
+            <button type="button" class="trial-hook-chip" data-hook="for anyone who still thinks about them">+ relatable</button>
+          </div>
+        </div>
+
+        <div class="studio-control-group">
+          <span class="studio-label">What to vary</span>
+          <div class="trial-toggles-grid" role="group" aria-label="What to vary">
+            <label class="trial-toggle">
+              <input id="trial-vary-start" type="checkbox" checked>
+              <span><strong>Lyric-snapped start</strong><small>Starts on clean lyric lines</small></span>
+            </label>
+            <label class="trial-toggle">
+              <input id="trial-use-era" type="checkbox" checked>
+              <span><strong>Song Era looks</strong><small id="trial-era-hint">Uses your pinned looks</small></span>
+            </label>
+            <label class="trial-toggle">
+              <input id="trial-vary-zoom" type="checkbox" checked>
+              <span><strong>Slight zoom</strong><small>3% to 12% closer</small></span>
+            </label>
+            <label class="trial-toggle">
+              <input id="trial-vary-position" type="checkbox" checked>
+              <span><strong>Lyric position</strong><small>Slightly higher / lower</small></span>
+            </label>
+            <label class="trial-toggle">
+              <input id="trial-vary-font" type="checkbox">
+              <span><strong>Mix fonts</strong><small>Swap bundled fonts</small></span>
+            </label>
+            <label class="trial-toggle">
+              <input id="trial-vary-color" type="checkbox">
+              <span><strong>Swap colors</strong><small>Text &amp; highlight swaps</small></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="trial-preview-section">
+          <div class="trial-preview-head">
+            <span class="studio-label">Planned versions</span>
+            <button id="btn-trial-shuffle" class="studio-text-btn" type="button">Shuffle mix</button>
+          </div>
+          <div id="trial-preview-list" class="trial-preview-list" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <div class="trial-dialog-foot">
+        <span id="trial-export-meta" class="trial-export-meta"></span>
+        <div class="trial-foot-actions">
+          <button id="btn-trial-cancel" class="secondary-action" type="button">Cancel</button>
+          <button id="btn-trial-export" type="button">Export 5 Trial Reels</button>
+        </div>
+      </div>
+    </dialog>
+
+    <script type="module" src="/ui.js"></script>
+    <script type="module" src="/studio.js"></script>
+  </body>
+</html>

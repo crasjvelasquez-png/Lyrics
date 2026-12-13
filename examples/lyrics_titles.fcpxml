@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE fcpxml>
+<fcpxml version="1.10">
+  <resources>
+    <format id="r1" name="FFVideoFormat1920p30" frameDuration="1/30s" width="1080" height="1920" colorSpace="1-1-1 (Rec. 709)"/>
+    <effect id="r2" name="Basic Title" uid=".../Titles.localized/Bumper:Opener.localized/Basic Title.localized/Basic Title.moti"/>
+  </resources>
+  <library>
+    <event name="Lyric Titles">
+      <project name="Lyric Titles">
+        <sequence format="r1" duration="29/15s" tcStart="0s" tcFormat="NDF" audioLayout="stereo" audioRate="48k">
+          <spine>
+        <title ref="r2" lane="1" offset="0/1s" name="0001 HOLA" duration="1/5s" start="0s">
+          <text>
+            <text-style ref="ts1">HOLA</text-style>
+          </text>
+          <text-style-def id="ts1">
+            <text-style font="Helvetica Neue" fontSize="120" fontFace="Bold" alignment="center" lineSpacing="0" fontColor="1 1 1 1"/>
+          </text-style-def>
+          <adjust-transform position="0 0" scale="1 1"/>
+        </title>
+        <title ref="r2" lane="1" offset="7/30s" name="0002 BABY" duration="4/15s" start="0s">
+          <text>
+            <text-style ref="ts2">BABY</text-style>
+          </text>
+          <text-style-def id="ts2">
+            <text-style font="Helvetica Neue" fontSize="120" fontFace="Bold" alignment="center" lineSpacing="0" fontColor="1 1 1 1"/>
+          </text-style-def>
+          <adjust-transform position="0 0" scale="1 1"/>
+        </title>
+        <title ref="r2" lane="1" offset="3/5s" name="0003 VAMOS" duration="1/3s" start="0s">
+          <text>
+            <text-style ref="ts3">VAMOS</text-style>
+          </text>
+          <text-style-def id="ts3">
+            <text-style font="Helvetica Neue" fontSize="120" fontFace="Bold" alignment="center" lineSpacing="0" fontColor="1 1 1 1"/>
+          </text-style-def>
+          <adjust-transform position="0 0" scale="1 1"/>
+        </title>
+          </spine>
+        </sequence>
+      </project>
+    </event>
+  </library>
+</fcpxml>

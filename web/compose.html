@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>Compose · Lyric Studio</title><link rel="icon" href="/logo.svg" type="image/svg+xml"><link rel="stylesheet" href="/styles.css"></head>
+<body class="compose-page">
+    <header class="studio-topbar">
+      <a class="studio-brand" href="/">
+        <img src="/logo.svg" alt="">
+        <span>Lyric Studio</span>
+      </a>
+
+      <nav class="step-switcher" aria-label="Workflow steps">
+        <a class="step-pill" href="/">
+          <span class="step-num">1</span>
+          <span>Time Lyrics</span>
+        </a>
+        <a class="step-pill" href="/studio.html" title="Lyrics burned onto your own video clips, as MP4s">
+          <span class="step-num">2</span>
+          <span>Video Studio</span>
+        </a>
+        <a class="step-pill step-pill-alt" href="/pack.html" title="Full song plus hook clips, ready to edit in Final Cut Pro">
+          <span>Final Cut Pack</span>
+        </a>
+      </nav>
+
+      <details class="more-tools-menu">
+        <summary><span>More tools</span></summary>
+        <div class="more-tools-popover" role="menu">
+          <a href="/compose.html" role="menuitem" aria-current="page">Compose<small>Arrange timed words in a shape</small></a>
+        </div>
+      </details>
+    </header>
+<main class="compose-shell">
+  <header class="compose-header"><div><h1>Compose Lyrics</h1><p id="compose-source">Arrange timed words inside one shared shape.</p></div><span id="compose-count"></span></header>
+  <section class="compose-layout">
+    <aside class="compose-controls">
+      <fieldset><legend>Boundary</legend><div class="shape-picker"><label><input type="radio" name="shape" value="rectangle" checked>Rectangle</label><label><input type="radio" name="shape" value="ellipse">Ellipse</label><label><input type="radio" name="shape" value="triangle">Triangle</label></div>
+        <div class="compose-fields"><label>Width %<input id="shape-width" type="number" min="20" max="100" value="80"></label><label>Height %<input id="shape-height" type="number" min="20" max="100" value="80"></label><label>Center X %<input id="shape-x" type="number" min="0" max="100" value="50"></label><label>Center Y %<input id="shape-y" type="number" min="0" max="100" value="50"></label></div>
+      </fieldset>
+      <fieldset><legend>Type</legend>
+        <label>Font<select id="compose-font"><option>Helvetica Neue</option><option>Arial</option><option>Georgia</option><option>Times New Roman</option></select></label>
+        <label>Color<select id="compose-color"><option value="white">White</option><option value="black">Black</option></select></label>
+        <label>Minimum size<input id="min-size" type="number" min="12" max="120" value="28"></label>
+        <label>Maximum size<input id="max-size" type="number" min="16" max="240" value="112"></label>
+        <label class="toggle-row compose-uppercase"><span>Uppercase lyrics</span><input id="compose-uppercase" type="checkbox"></label>
+      </fieldset>
+      <div class="compose-actions">
+        <div class="compose-group-label">Layout</div>
+        <button id="group-words" type="button">Group selected</button>
+        <button id="ungroup-words" type="button">Ungroup</button>
+        <button id="shuffle-selected" type="button">Shuffle layout</button>
+        <button id="shuffle-all" type="button">Shuffle all layouts</button>
+        <button id="lock-layout" type="button">Lock favorite layout</button>
+        <button id="approve-layout" type="button">Approve layout</button>
+        <div class="btn-full compose-history-row"><button id="undo-compose" type="button" disabled>Undo</button><button id="redo-compose" type="button" disabled>Redo</button></div>
+        <button id="regroup" class="btn-full" type="button">Regroup automatically</button>
+      </div>
+      <div class="compose-actions secondary-actions">
+        <div class="compose-group-label">File</div>
+        <button id="save-json" type="button">Save JSON</button>
+        <label class="load-json">Load JSON<input id="load-json" type="file" accept="application/json,.json"></label>
+        <button id="export-fcpxml" class="btn-full" type="button">Export composed FCPXML</button>
+      </div>
+      <p id="compose-status" role="status">Select adjacent words to form a group. Layouts stay fixed through playback.</p>
+    </aside>
+    <section class="compose-workspace"><div class="compose-stage-wrap"><div id="compose-stage" class="compose-stage"><div id="shape-guide" class="shape-guide"><span class="shape-handle"></span></div><div id="composition-words"></div></div></div><div class="compose-playback"><button id="compose-play" type="button">Play preview</button><input id="compose-seek" type="range" min="0" max="1" step="0.001" value="0"><output id="compose-time">0.000 s</output></div><audio id="compose-audio" preload="metadata" hidden></audio><p class="compose-audio-note">Playback follows the vocal when reference audio is attached.</p><div id="compose-lyrics" class="compose-lyrics" aria-label="Select adjacent words to group"></div></section>
+  </section>
+</main><script type="module" src="/ui.js"></script><script type="module" src="/compose.js"></script></body></html>

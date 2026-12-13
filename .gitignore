@@ -1,0 +1,28 @@
+# Built app and Python leftovers (rebuilt on each laptop)
+.venv/
+dist/
+build/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+
+# Media never goes in Git. Your songs, clips and exports live in the
+# Lyric Studio library folder (see README "Your library"), not here.
+*.mp4
+*.mov
+*.m4v
+*.wav
+*.aif
+*.aiff
+*.mp3
+*.m4a
+*.flac
+*.npy
+
+# Stray empty repo folder (only holds .gitattributes)
+Lyrics/
+
+# Local song lyric drafts (never commit personal lyrics)
+*.lrc
+*.rtf

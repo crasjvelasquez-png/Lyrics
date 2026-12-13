@@ -1,0 +1,4 @@
+# Exact direct dependency lock for the preferred app runtime.
+# Regenerate after intentionally upgrading with the documented lock command.
+Pillow==12.2.0
+pywebview==6.2.1

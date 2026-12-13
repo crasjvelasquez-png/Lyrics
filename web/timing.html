@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>Time Lyrics · Lyric Studio</title>
+    <link rel="icon" href="/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body class="manual-timing-page">
+    <main class="manual-timing-shell">
+      <header class="manual-timing-header">
+        <div class="manual-header-left">
+          <a class="download-link secondary manual-back-link" href="/"><svg class="ui-icon ui-icon-sm" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5L5.5 8 10 12.5"/></svg>Back</a>
+          <div class="title-block">
+            <div><h1>Time the Lyrics</h1><p id="manual-audio-name" class="app-subtitle">Loading audio…</p></div>
+          </div>
+        </div>
+        <div id="manual-word-count" class="manual-count">Word — of —</div>
+      </header>
+
+      <section class="manual-timing-card" aria-labelledby="manual-waveform-heading">
+        <div class="manual-progress-track" aria-hidden="true">
+          <div id="manual-progress-fill" class="manual-progress-fill"></div>
+        </div>
+        <div class="manual-playback">
+          <button id="manual-play" type="button">Play</button>
+          <fieldset class="manual-speed-toggle">
+            <legend>Playback speed</legend>
+            <label><input type="radio" name="manual-speed" value="1" checked><span>1×</span></label>
+            <label><input type="radio" name="manual-speed" value="0.75"><span>0.75×</span></label>
+            <label><input type="radio" name="manual-speed" value="0.5"><span>0.50×</span></label>
+          </fieldset>
+          <label class="manual-seek-label" for="manual-seek"><span>Playback position</span><input id="manual-seek" type="range" min="0" max="0" value="0" step="0.001" aria-valuetext="0:00.000"></label>
+          <output id="manual-elapsed" for="manual-seek">0:00.000</output>
+        </div>
+        <p class="manual-speed-note">Slow playback gives you more time to react. Recorded clip times stay locked to the original audio.</p>
+        <audio id="manual-audio" preload="metadata"></audio>
+        <div class="manual-waveform-panel">
+          <div class="manual-waveform-heading">
+            <h2 id="manual-waveform-heading">Waveform</h2>
+            <span id="manual-waveform-status">Preparing waveform</span>
+          </div>
+          <div id="manual-waveform" class="manual-waveform" role="img" aria-label="Audio waveform"></div>
+          <p id="manual-waveform-fallback" class="manual-waveform-fallback" role="status" hidden>Waveform preview is unavailable. Use Play and the Playback position slider to move through the audio.</p>
+        </div>
+        <div id="manual-lyrics" class="manual-lyrics" aria-live="polite" aria-label="Lyrics timing view">
+          <div id="manual-lyrics-track" class="manual-lyrics-track"><p class="manual-lyric-placeholder">Loading lyrics…</p></div>
+        </div>
+        <div class="manual-grouping">
+          <fieldset class="manual-mode-toggle">
+            <legend>Group timing</legend>
+            <label><input type="radio" name="manual-grouping" value="word" checked><span>One word</span></label>
+            <label><input type="radio" name="manual-grouping" value="line"><span>Line breaks</span></label>
+          </fieldset>
+          <p id="manual-instructions" class="manual-instructions">Press Play, then tap Space as each word starts. After the last word of a line, tap once more when it ends. P plays or pauses.</p>
+        </div>
+        <div class="manual-status-row">
+          <div id="manual-status" class="status" role="status">Loading manual timing session.</div>
+          <p id="manual-recording" class="manual-recording" data-state="idle">Not recording</p>
+        </div>
+      </section>
+
+      <footer class="manual-timing-actions">
+        <button id="manual-undo" class="secondary-action" type="button" disabled>Undo last word</button>
+        <div class="download-actions">
+          <details id="manual-more-exports" class="more-exports" hidden>
+            <summary>More exports (Final Cut / CSV)</summary>
+            <div class="more-exports-popover">
+              <a id="manual-csv" class="download-link secondary" hidden>Download timing CSV</a>
+              <a id="manual-fcpxml" class="download-link secondary" hidden>Export Final Cut XML</a>
+              <button id="manual-compose" class="download-link secondary" type="button" hidden>Compose lyrics</button>
+            </div>
+          </details>
+          <button id="manual-save-studio" class="manual-save-studio" type="button" hidden>Save Song &amp; Open Video Studio →</button>
+        </div>
+      </footer>
+    </main>
+    <script type="module" src="/ui.js"></script>
+    <script type="module" src="/timing.js"></script>
+  </body>
+</html>
