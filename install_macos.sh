@@ -85,6 +85,7 @@ fi
 echo "Installing Lyric Studio dependencies..."
 "$ROOT_DIR/.venv/bin/python" -m pip install --upgrade pip >/dev/null
 "$ROOT_DIR/.venv/bin/python" -m pip install -r "$ROOT_DIR/requirements.lock"
+"$ROOT_DIR/.venv/bin/python" -c "import PIL, webview"
 
 echo "Building and installing Lyric Studio.app into /Applications..."
 "$ROOT_DIR/.venv/bin/python" "$ROOT_DIR/build_macos_app.py" --install

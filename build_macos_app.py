@@ -128,8 +128,8 @@ def build_app() -> Path:
     shutil.copytree(ROOT / "web", APP_RESOURCES / "web")
 
     launcher = MACOS / APP_NAME
-    venv_python = ROOT.parent / ".venv" / "bin" / "python"
-    fallback_venv_python = ROOT / ".venv" / "bin" / "python"
+    venv_python = ROOT / ".venv" / "bin" / "python"
+    fallback_venv_python = ROOT.parent / ".venv" / "bin" / "python"
     launcher_source = textwrap.dedent(
         f"""
         #include <errno.h>
