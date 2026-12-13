@@ -2,3 +2,5 @@
 # Regenerate after intentionally upgrading with the documented lock command.
 Pillow==12.2.0
 pywebview==6.2.1
+numpy==2.5.0
+scipy==1.18.0

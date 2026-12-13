@@ -27,14 +27,15 @@ find_python() {
   for candidate in \
     /opt/homebrew/bin/python3.13 \
     /opt/homebrew/bin/python3.12 \
-    /opt/homebrew/bin/python3.11 \
-    /opt/homebrew/bin/python3 \
+    /opt/homebrew/bin/python3.14 \
     /Library/Frameworks/Python.framework/Versions/3.13/bin/python3 \
     /Library/Frameworks/Python.framework/Versions/3.12/bin/python3 \
+    /Library/Frameworks/Python.framework/Versions/3.14/bin/python3 \
     /Library/Frameworks/Python.framework/Versions/Current/bin/python3 \
+    /opt/homebrew/bin/python3 \
     "$(command -v python3 2>/dev/null || true)"; do
     if [[ -n "$candidate" && -x "$candidate" ]]; then
-      if "$candidate" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 10) else 1)' 2>/dev/null; then
+      if "$candidate" -c 'import sys; raise SystemExit(0 if (3, 12) <= sys.version_info[:2] <= (3, 14) else 1)' 2>/dev/null; then
         echo "$candidate"
         return 0
       fi
@@ -64,7 +65,7 @@ if [[ -z "$PYTHON_BIN" ]]; then
 fi
 
 if [[ -z "$PYTHON_BIN" ]]; then
-  echo "Python 3.10 or newer is required."
+  echo "Python 3.12, 3.13, or 3.14 is required."
   echo "Install Homebrew (https://brew.sh) and run: brew install python@3.13"
   exit 1
 fi
@@ -72,7 +73,8 @@ fi
 echo "Using Python: $PYTHON_BIN ($("$PYTHON_BIN" --version))"
 
 if [[ -x "$ROOT_DIR/.venv/bin/python" ]]; then
-  if ! "$ROOT_DIR/.venv/bin/python" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 10) else 1)' 2>/dev/null; then
+  if ! "$ROOT_DIR/.venv/bin/python" -c 'import sys; raise SystemExit(0 if (3, 12) <= sys.version_info[:2] <= (3, 14) else 1)' 2>/dev/null; then
+    echo "Replacing older .venv with $PYTHON_BIN..."
     rm -rf "$ROOT_DIR/.venv"
   fi
 fi
@@ -85,7 +87,7 @@ fi
 echo "Installing Lyric Studio dependencies..."
 "$ROOT_DIR/.venv/bin/python" -m pip install --upgrade pip >/dev/null
 "$ROOT_DIR/.venv/bin/python" -m pip install -r "$ROOT_DIR/requirements.lock"
-"$ROOT_DIR/.venv/bin/python" -c "import PIL, webview"
+"$ROOT_DIR/.venv/bin/python" -c "import launch_app"
 
 echo "Building and installing Lyric Studio.app into /Applications..."
 "$ROOT_DIR/.venv/bin/python" "$ROOT_DIR/build_macos_app.py" --install

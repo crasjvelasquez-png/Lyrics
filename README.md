@@ -14,9 +14,9 @@ cd ~/Lyrics
 ```
 
 That creates a local Python environment inside `~/Lyrics/.venv`, installs the
-locked packages (`Pillow` and `pywebview`), builds **Lyric Studio.app**, and
-copies it into `/Applications`. Keep the `~/Lyrics` folder in place after
-installing because the app uses `~/Lyrics/.venv` to run.
+locked packages (`Pillow`, `pywebview`, `numpy`, and `scipy`), builds
+**Lyric Studio.app**, and copies it into `/Applications`. Keep the `~/Lyrics`
+folder in place after installing because the app uses `~/Lyrics/.venv` to run.
 
 To update later after new changes are pushed to GitHub:
 
@@ -117,7 +117,7 @@ index,word,start,end,match_status,confidence,transcript_word,section_index,secti
 
 ## Environment
 
-The preferred runtime is the repo's `.venv` (Python 3.10+ on Apple Silicon,
+The preferred runtime is the repo's `.venv` (Python 3.12–3.14 on Apple Silicon,
 plus `ffmpeg`/`ffprobe`); `./install_macos.sh` sets it up automatically, or
 install manually with `.venv/bin/python -m pip install -r requirements.lock`.
 

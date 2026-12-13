@@ -1,3 +1,5 @@
 # Preferred local macOS runtime (Python 3.13 on Apple Silicon).
 Pillow
 pywebview
+numpy
+scipy
