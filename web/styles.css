@@ -3048,6 +3048,34 @@ button:disabled {
   transform: translateX(10px);
 }
 
+.preset-sample.is-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.78rem;
+  line-height: 1.1;
+}
+
+.preset-sample.is-scroll .preset-scroll-dim {
+  opacity: 0.36;
+  font-size: 0.68rem;
+}
+
+.preset-sample.is-dynamic {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  line-height: 1.05;
+}
+
+.preset-sample.is-dynamic > span:first-child {
+  align-self: flex-start;
+}
+
+.preset-sample.is-dynamic > span:last-child {
+  align-self: flex-end;
+}
+
 .studio-helper-callout {
   margin: 0 0 4px;
   padding: 10px 12px;

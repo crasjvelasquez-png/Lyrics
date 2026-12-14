@@ -295,15 +295,19 @@
                 <div class="segmented-control" role="radiogroup" aria-label="How words appear">
                   <label>
                     <input type="radio" name="display_mode" value="words" checked>
-                    <span>A few words</span>
+                    <span>Words</span>
                   </label>
                   <label>
                     <input type="radio" name="display_mode" value="lines">
-                    <span>Whole lines</span>
+                    <span>Lines</span>
                   </label>
                   <label>
                     <input type="radio" name="display_mode" value="stack">
                     <span>Stacked</span>
+                  </label>
+                  <label>
+                    <input type="radio" name="display_mode" value="scroll">
+                    <span>Scroll</span>
                   </label>
                 </div>
               </div>
@@ -359,6 +363,15 @@
                 <input id="ctrl-position-y" type="range" min="12" max="88" step="1" value="55">
               </div>
               <div class="studio-control-group">
+                <span class="studio-label">Auto-positioning</span>
+                <div class="segmented-control" role="radiogroup" aria-label="Auto-positioning">
+                  <label><input type="radio" name="position_mode" value="fixed" checked><span>Fixed</span></label>
+                  <label><input type="radio" name="position_mode" value="bounce"><span>Beat Hop</span></label>
+                  <label><input type="radio" name="position_mode" value="alternate"><span>L / R</span></label>
+                  <label><input type="radio" name="position_mode" value="climb"><span>Drift</span></label>
+                </div>
+              </div>
+              <div class="studio-control-group">
                 <span class="studio-label">Line up</span>
                 <div class="segmented-control" role="radiogroup" aria-label="Text alignment">
                   <label><input type="radio" name="text_align" value="left"><span>Left</span></label>
@@ -381,6 +394,7 @@
                 <span class="studio-label">Text color</span>
                 <div class="color-swatch-row" data-color-target="text_color">
                   <button type="button" class="swatch" data-color="#FFFFFF" style="--swatch:#FFFFFF" aria-label="White"></button>
+                  <button type="button" class="swatch" data-color="#F5E08A" style="--swatch:#F5E08A" aria-label="Butter Yellow"></button>
                   <button type="button" class="swatch" data-color="#FFE600" style="--swatch:#FFE600" aria-label="Yellow"></button>
                   <button type="button" class="swatch" data-color="#F5E6D3" style="--swatch:#F5E6D3" aria-label="Warm Cream"></button>
                   <button type="button" class="swatch" data-color="#000000" style="--swatch:#000000" aria-label="Black"></button>

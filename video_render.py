@@ -42,6 +42,7 @@ DEFAULT_STYLE: dict[str, Any] = {
     "uppercase": False,
     "lowercase": False,
     "text_align": "center",
+    "position_mode": "fixed",
     "text_color": "#FFFFFF",
     "highlight_color": "#FFE600",
     "stroke_width": 6,
@@ -105,10 +106,48 @@ SLIDE_DURATION_SECONDS = 0.20
 SLIDE_OFFSET_BASE_PX = 28.0
 MAX_RENDER_FPS = 30.0
 
-# Keep in step with ALIGN_MARGIN and STACK_STAGGER in web/studio_engine.js.
+# Keep in step with ALIGN_MARGIN, RIGHT_SAFE_MARGIN, STACK_STAGGER,
+# BOUNCE_SPOTS, ALTERNATE_Y_OFFSETS, and CLIMB_Y_OFFSETS in web/studio_engine.js.
 ALIGN_MARGIN = 0.07
+RIGHT_SAFE_MARGIN = 0.12
 THIN_FONTS = frozenset({"PoppinsLight"})
 STACK_STAGGER: tuple[float, ...] = (-0.05, 0.07, -0.03, 0.05, -0.06, 0.04, -0.02, 0.06)
+BOUNCE_SPOTS: tuple[tuple[str, float], ...] = (
+    ("center", 0.00),
+    ("left", -0.14),
+    ("right", 0.12),
+    ("left", 0.10),
+    ("center", -0.15),
+    ("right", -0.10),
+)
+ALTERNATE_Y_OFFSETS: tuple[float, ...] = (-0.05, 0.05)
+CLIMB_Y_OFFSETS: tuple[float, ...] = (-0.10, -0.02, 0.06, -0.04)
+SCROLL_SLIDE_DURATION_SECONDS = 0.22
+SCROLL_TAIL_EXTENSION_SECONDS = 0.35
+
+
+def resolve_group_placement(
+    group_index: int,
+    base_pos_y: float,
+    base_align: str,
+    position_mode: str,
+) -> tuple[float, str, float]:
+    """Return (pos_y, align, right_margin_ratio) for a display group."""
+    mode = str(position_mode or "fixed").strip().lower()
+    if mode == "bounce":
+        spot_align, dy = BOUNCE_SPOTS[group_index % len(BOUNCE_SPOTS)]
+        pos_y = max(0.18, min(0.74, base_pos_y + dy))
+        return pos_y, spot_align, RIGHT_SAFE_MARGIN
+    if mode == "alternate":
+        spot_align = "left" if group_index % 2 == 0 else "right"
+        dy = ALTERNATE_Y_OFFSETS[group_index % len(ALTERNATE_Y_OFFSETS)]
+        pos_y = max(0.18, min(0.74, base_pos_y + dy))
+        return pos_y, spot_align, RIGHT_SAFE_MARGIN
+    if mode == "climb":
+        dy = CLIMB_Y_OFFSETS[group_index % len(CLIMB_Y_OFFSETS)]
+        pos_y = max(0.18, min(0.74, base_pos_y + dy))
+        return pos_y, base_align, ALIGN_MARGIN
+    return base_pos_y, base_align, ALIGN_MARGIN
 
 
 def apply_letter_case(text: str, cfg: dict[str, Any]) -> str:
@@ -356,6 +395,19 @@ def build_display_groups(
                         "stacked": True,
                     }
                 )
+    elif display_mode == "scroll":
+        # Rolling 3-line focus window (previous / current / next) like Apple Music.
+        for li, line in enumerate(normalized_lines):
+            groups.append(
+                {
+                    "lines": [line],
+                    "prev_line": normalized_lines[li - 1] if li > 0 else None,
+                    "next_line": normalized_lines[li + 1] if li + 1 < len(normalized_lines) else None,
+                    "start": line[0]["start"],
+                    "end": max(w["end"] for w in line),
+                    "scroll": True,
+                }
+            )
     else:
         words_per_chunk = _clamp_int(cfg.get("words_per_chunk", 3), 1, 8, default=3)
         for line in normalized_lines:
@@ -369,9 +421,11 @@ def build_display_groups(
                     }
                 )
 
-    # Extend each group's end slightly (up to 0.15s) without overlapping the next group.
+    # Extend each group's end slightly without overlapping the next group.
+    tail_ext = SCROLL_TAIL_EXTENSION_SECONDS if display_mode == "scroll" else GROUP_TAIL_EXTENSION_SECONDS
     for i, group in enumerate(groups):
-        extended_end = group["end"] + GROUP_TAIL_EXTENSION_SECONDS
+        group["group_index"] = i
+        extended_end = group["end"] + tail_ext
         if i + 1 < len(groups):
             next_start = groups[i + 1]["start"]
             if next_start > group["end"]:
@@ -543,6 +597,10 @@ def _overlay_state_key(
         # Stacked rows appear one by one, so the number shown is part of the look.
         shown = sum(1 for line in found[1]["lines"] for w in line if song_time >= w["start"])
         key = key + ("stacked", shown)
+    if found is not None and found[1].get("scroll"):
+        elapsed = song_time - found[1]["start"]
+        if elapsed < SCROLL_SLIDE_DURATION_SECONDS:
+            key = key + ("scroll_dyn", round(song_time, 4))
     hook_key = _hook_state_key(style, clip_time)
     if hook_key:
         return key + hook_key
@@ -663,17 +721,25 @@ def render_overlay_frame(
     if found is None:
         return _draw_hook_banner(canvas, width, height, cfg, clip_time, cache)
 
-    _, group = found
+    group_index, group = found
 
     scale = width / 1080.0
     font_name = str(cfg.get("font", DEFAULT_FONT_KEY))
     base_font_size = max(10, int(round(_clamp_float(cfg.get("font_size", 76), 16, 220, 76) * scale)))
     stroke_w = max(0, int(round(_clamp_float(cfg.get("stroke_width", 6), 0, 16, 6) * scale)))
-    text_align = str(cfg.get("text_align", "center")).strip().lower()
-    if text_align not in ("left", "right"):
-        text_align = "center"
+    base_align = str(cfg.get("text_align", "center")).strip().lower()
+    if base_align not in ("left", "right"):
+        base_align = "center"
+    base_pos_y = _clamp_float(cfg.get("position_y", 0.50), 0.12, 0.88, 0.50)
+    position_mode = str(cfg.get("position_mode", "fixed")).strip().lower()
+    resolved_gi = int(group.get("group_index", group_index))
+    pos_y, text_align, right_margin_ratio = resolve_group_placement(
+        resolved_gi, base_pos_y, base_align, position_mode
+    )
     stacked = bool(group.get("stacked")) or str(cfg.get("display_mode", "")).strip().lower() == "stack"
+    is_scroll = bool(group.get("scroll")) or str(cfg.get("display_mode", "")).strip().lower() == "scroll"
     margin_px = width * ALIGN_MARGIN
+    right_margin_px = width * right_margin_ratio
     text_rgb = _parse_hex_color(cfg.get("text_color"), (255, 255, 255))
     highlight_rgb = _parse_hex_color(cfg.get("highlight_color"), (255, 230, 0))
     stroke_rgb = _parse_hex_color(cfg.get("stroke_color"), (0, 0, 0))
@@ -683,7 +749,6 @@ def render_overlay_frame(
     use_box = bool(box_bg_raw) and box_bg_raw.lower() != "none"
     box_rgb = _parse_hex_color(box_bg_raw, (0, 0, 0)) if use_box else (0, 0, 0)
     box_opacity = _clamp_float(cfg.get("box_opacity", 0.65), 0.0, 1.0, 0.65)
-    pos_y = _clamp_float(cfg.get("position_y", 0.50), 0.12, 0.88, 0.50)
     animation = str(cfg.get("animation", "pop")).strip().lower()
 
     # Group-level animation parameters
@@ -692,7 +757,11 @@ def render_overlay_frame(
     group_alpha = 1.0
     y_shift_px = 0.0
 
-    if animation == "fade":
+    if is_scroll:
+        t = min(1.0, elapsed_group / SCROLL_SLIDE_DURATION_SECONDS)
+        ease = 1.0 - (1.0 - t) ** 3
+        y_shift_px = (1.0 - ease) * (SLIDE_OFFSET_BASE_PX * scale)
+    elif animation == "fade":
         in_a = min(1.0, elapsed_group / FADE_DURATION_SECONDS)
         out_a = min(1.0, remaining_group / FADE_DURATION_SECONDS)
         group_alpha = max(0.0, min(in_a, out_a))
@@ -710,15 +779,22 @@ def render_overlay_frame(
         [apply_letter_case(w["word"], cfg) for w in line]
         for line in lines_words
     ]
+    all_lines_for_fit = list(lines_text)
+    if is_scroll:
+        if group.get("prev_line"):
+            all_lines_for_fit.append([apply_letter_case(w["word"], cfg) for w in group["prev_line"]])
+        if group.get("next_line"):
+            all_lines_for_fit.append([apply_letter_case(w["word"], cfg) for w in group["next_line"]])
 
     measure_draw = ImageDraw.Draw(canvas)
     pop_headroom = 1.06 if animation == "pop" else 1.0
+    max_fit_width = width - margin_px - right_margin_px
     font_size, base_font = _fit_font_size(
         measure_draw,
-        lines_text,
+        all_lines_for_fit,
         font_name,
         base_font_size,
-        max_width=width * 0.88,
+        max_width=min(width * 0.88, max_fit_width),
         stroke_w=stroke_w,
         pop_headroom=pop_headroom,
         font_cache=cache,
@@ -756,7 +832,7 @@ def render_overlay_frame(
         if text_align == "left":
             line_start_x = margin_px
         elif text_align == "right":
-            line_start_x = width - margin_px - total_line_w
+            line_start_x = width - right_margin_px - total_line_w
         else:
             line_start_x = (width - total_line_w) / 2.0
             if stacked:
@@ -863,6 +939,45 @@ def render_overlay_frame(
                 anchor="mm",
                 stroke_width=stroke_w,
                 stroke_fill=stroke_rgba,
+            )
+
+    if is_scroll:
+        neighbor_size = max(10, int(round(font_size * 0.82)))
+        neighbor_font = load_font(font_name, neighbor_size, cache)
+        row_gap = int(round(font_size * 1.48))
+        for neighbor_key, row_dir, opacity in (("prev_line", -1, 0.36), ("next_line", 1, 0.42)):
+            neighbor_words = group.get(neighbor_key)
+            if not neighbor_words:
+                continue
+            neighbor_str = " ".join(apply_letter_case(w["word"], cfg) for w in neighbor_words)
+            if not neighbor_str:
+                continue
+            nw = measure_draw.textlength(neighbor_str, font=neighbor_font)
+            if text_align == "left":
+                nx = margin_px + nw / 2.0
+            elif text_align == "right":
+                nx = width - right_margin_px - nw / 2.0
+            else:
+                nx = width / 2.0
+            ny = center_y + row_dir * row_gap
+            na = max(0, min(255, int(round(255 * opacity * group_alpha))))
+            if na <= 0:
+                continue
+            if shadow_draw is not None:
+                sa = max(0, min(255, int(round(120 * opacity * group_alpha))))
+                shadow_draw.text(
+                    (nx + shadow_dx, ny + shadow_dy),
+                    neighbor_str,
+                    font=neighbor_font,
+                    fill=(0, 0, 0, sa),
+                    anchor="mm",
+                )
+            text_draw.text(
+                (nx, ny),
+                neighbor_str,
+                font=neighbor_font,
+                fill=(text_rgb[0], text_rgb[1], text_rgb[2], na),
+                anchor="mm",
             )
 
     if box_layer is not None:

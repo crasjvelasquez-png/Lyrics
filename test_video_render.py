@@ -388,6 +388,59 @@ class VideoRenderTests(unittest.TestCase):
         # Starts should snap to lyric line entrances rather than arbitrary 2.0/5.0s
         self.assertTrue(all(v["summary"]["start_lyric"] for v in variations))
 
+    def test_scroll_mode_builds_and_renders_three_line_window(self) -> None:
+        style = {
+            **video_render.DEFAULT_STYLE,
+            "display_mode": "scroll",
+            "text_align": "left",
+            "position_y": 0.48,
+        }
+        groups = video_render.build_display_groups(SAMPLE_WORDS, SAMPLE_LYRIC_LINES, style)
+        self.assertEqual(len(groups), 3)
+        self.assertTrue(groups[1]["scroll"])
+        self.assertIsNotNone(groups[1]["prev_line"])
+        self.assertIsNotNone(groups[1]["next_line"])
+        self.assertIsNone(groups[0]["prev_line"])
+        self.assertIsNone(groups[2]["next_line"])
+
+        # Middle line frame should draw non-empty pixels across prev, current, and next rows
+        frame = video_render.render_overlay_frame(540, 960, 1.40, groups, style)
+        bbox = frame.getchannel("A").getbbox()
+        self.assertIsNotNone(bbox)
+        self.assertGreater(bbox[3] - bbox[1], 90)
+
+    def test_dynamic_position_modes_stay_in_safe_zone_and_move_groups(self) -> None:
+        for mode in ("bounce", "alternate", "climb"):
+            placements = [
+                video_render.resolve_group_placement(i, 0.48, "center", mode)
+                for i in range(6)
+            ]
+            # Every group stays inside vertical safe zone [0.18, 0.74]
+            for pos_y, align, right_margin in placements:
+                self.assertGreaterEqual(pos_y, 0.18)
+                self.assertLessEqual(pos_y, 0.74)
+                self.assertIn(align, ("left", "center", "right"))
+                self.assertGreaterEqual(right_margin, video_render.ALIGN_MARGIN)
+            # Groups actually vary position or alignment
+            self.assertGreater(len(set(placements)), 1)
+
+        # Render two consecutive groups in bounce mode and verify bounding boxes differ
+        style = {
+            **video_render.DEFAULT_STYLE,
+            "display_mode": "words",
+            "words_per_chunk": 2,
+            "position_mode": "bounce",
+            "position_y": 0.46,
+        }
+        groups = video_render.build_display_groups(SAMPLE_WORDS, SAMPLE_LYRIC_LINES, style)
+        img0 = video_render.render_overlay_frame(540, 960, 0.25, groups, style)
+        img1 = video_render.render_overlay_frame(540, 960, 0.80, groups, style)
+        bbox0 = img0.getchannel("A").getbbox()
+        bbox1 = img1.getchannel("A").getbbox()
+        self.assertIsNotNone(bbox0)
+        self.assertIsNotNone(bbox1)
+        self.assertNotEqual(bbox0, bbox1)
+
 
 if __name__ == "__main__":
     unittest.main()

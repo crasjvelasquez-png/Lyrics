@@ -149,7 +149,7 @@ def test_project_store_presets_crud(tmp_path: Path) -> None:
     store = ProjectStore(root=tmp_path)
 
     presets = store.list_presets()
-    assert len(presets) == len(BUILTIN_PRESETS) == 9
+    assert len(presets) == len(BUILTIN_PRESETS) == 15
     builtin_ids = {p["id"] for p in presets}
     assert builtin_ids == {
         "one_word",
@@ -161,11 +161,17 @@ def test_project_store_presets_crud(tmp_path: Path) -> None:
         "typewriter",
         "neon_glow",
         "boxed_caption",
+        "lyric_scroll",
+        "beat_hop",
+        "ping_pong",
+        "cinema_sub",
+        "pov_top",
+        "editorial_drift",
     }
 
     # Builtin presets cannot be deleted
     assert store.delete_preset("tiktok_classic") is False
-    assert len(store.list_presets()) == 9
+    assert len(store.list_presets()) == 15
 
     custom = store.save_preset(
         name="My Custom Vibe",
@@ -176,12 +182,12 @@ def test_project_store_presets_crud(tmp_path: Path) -> None:
     assert custom["style"]["font_size"] == 80
 
     all_presets = store.list_presets()
-    assert len(all_presets) == 10
+    assert len(all_presets) == 16
     assert any(p["id"] == custom["id"] for p in all_presets)
 
     assert store.delete_preset(custom["id"]) is True
     assert store.delete_preset(custom["id"]) is False
-    assert len(store.list_presets()) == 9
+    assert len(store.list_presets()) == 15
 
 
 def test_save_video_and_probe_media(tmp_path: Path) -> None:

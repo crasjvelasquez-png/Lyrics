@@ -38,8 +38,51 @@ export const FONT_MAP = {
 
 // Side margin for left/right aligned lyrics, as a share of the frame width.
 export const ALIGN_MARGIN = 0.07;
+// Extra right-side margin for dynamic placement so lyrics clear TikTok/Reels buttons.
+export const RIGHT_SAFE_MARGIN = 0.12;
 // Stacked words step sideways in this fixed pattern (share of frame width).
 export const STACK_STAGGER = [-0.05, 0.07, -0.03, 0.05, -0.06, 0.04, -0.02, 0.06];
+// Curated safe-zone spots for Beat Hop ("bounce") positioning.
+export const BOUNCE_SPOTS = [
+  ["center", 0.00],
+  ["left", -0.14],
+  ["right", 0.12],
+  ["left", 0.10],
+  ["center", -0.15],
+  ["right", -0.10],
+];
+export const ALTERNATE_Y_OFFSETS = [-0.05, 0.05];
+export const CLIMB_Y_OFFSETS = [-0.10, -0.02, 0.06, -0.04];
+
+export function resolveGroupPlacement(groupIndex, basePosY, baseAlign, positionMode) {
+  const mode = String(positionMode || "fixed").trim().toLowerCase();
+  if (mode === "bounce") {
+    const [spotAlign, dy] = BOUNCE_SPOTS[groupIndex % BOUNCE_SPOTS.length];
+    return {
+      posY: clamp(basePosY + dy, 0.18, 0.74),
+      align: spotAlign,
+      rightMarginRatio: RIGHT_SAFE_MARGIN,
+    };
+  }
+  if (mode === "alternate") {
+    const spotAlign = groupIndex % 2 === 0 ? "left" : "right";
+    const dy = ALTERNATE_Y_OFFSETS[groupIndex % ALTERNATE_Y_OFFSETS.length];
+    return {
+      posY: clamp(basePosY + dy, 0.18, 0.74),
+      align: spotAlign,
+      rightMarginRatio: RIGHT_SAFE_MARGIN,
+    };
+  }
+  if (mode === "climb") {
+    const dy = CLIMB_Y_OFFSETS[groupIndex % CLIMB_Y_OFFSETS.length];
+    return {
+      posY: clamp(basePosY + dy, 0.18, 0.74),
+      align: baseAlign,
+      rightMarginRatio: ALIGN_MARGIN,
+    };
+  }
+  return { posY: basePosY, align: baseAlign, rightMarginRatio: ALIGN_MARGIN };
+}
 
 // Keys that change the footage itself. Text presets never touch these.
 export const FOOTAGE_KEYS = [
@@ -78,6 +121,7 @@ export const DEFAULT_STYLE = {
   uppercase: false,
   lowercase: false,
   text_align: "center",
+  position_mode: "fixed",
   texture_grain: 0,
   texture_vignette: 0,
   texture_dim: 0,
@@ -227,6 +271,20 @@ export function buildDisplayGroups(words, lyricLines, style = DEFAULT_STYLE) {
         });
       }
     }
+  } else if (cfg.display_mode === "scroll") {
+    // Rolling 3-line focus window (previous / current / next) like Apple Music.
+    for (let i = 0; i < orderedLines.length; i += 1) {
+      const lineWords = orderedLines[i];
+      rawGroups.push({
+        lines: [lineWords],
+        words: lineWords,
+        prev_line: i > 0 ? orderedLines[i - 1] : null,
+        next_line: i + 1 < orderedLines.length ? orderedLines[i + 1] : null,
+        start: lineWords[0].start,
+        end: Math.max(...lineWords.map((w) => w.end)),
+        scroll: true,
+      });
+    }
   } else {
     const perChunk = clamp(Math.round(Number(cfg.words_per_chunk) || 3), 1, 8);
     for (const lineWords of orderedLines) {
@@ -242,15 +300,17 @@ export function buildDisplayGroups(words, lyricLines, style = DEFAULT_STYLE) {
     }
   }
 
-  // Tail extension up to 0.15s without overlapping next group
+  // Tail extension without overlapping next group
+  const tailExt = cfg.display_mode === "scroll" ? 0.35 : 0.15;
   return rawGroups.map((group, index) => {
     const next = rawGroups[index + 1];
-    const extended = group.end + 0.15;
+    const extended = group.end + tailExt;
     const displayEnd = next
       ? Math.max(group.end, Math.min(extended, next.start))
       : extended;
     return {
       ...group,
+      groupIndex: index,
       displayEnd,
     };
   });
@@ -473,6 +533,7 @@ export function renderOverlayFrame(ctx, width, height, songTime, groups, style =
 
   const transformText = (text) => letterCase(text, cfg);
   const stacked = Boolean(activeGroup.stacked) || cfg.display_mode === "stack";
+  const isScroll = Boolean(activeGroup.scroll) || cfg.display_mode === "scroll";
 
   // Build visible text lines (typewriter may truncate tokens progressively)
   const anim = cfg.animation || "pop";
@@ -509,12 +570,32 @@ export function renderOverlayFrame(ctx, width, height, songTime, groups, style =
   };
   setFont(fontSize);
 
-  const maxAllowedWidth = width * 0.88;
+  const baseAlign = ["left", "right"].includes(cfg.text_align) ? cfg.text_align : "center";
+  const basePosY = clamp(Number(cfg.position_y) || 0.55, 0.12, 0.88);
+  const placement = resolveGroupPlacement(
+    Number(activeGroup.groupIndex) || 0,
+    basePosY,
+    baseAlign,
+    cfg.position_mode
+  );
+  const align = placement.align;
+  const margin = width * ALIGN_MARGIN;
+  const rightMargin = width * placement.rightMarginRatio;
+
+  const maxAllowedWidth = Math.min(width * 0.88, width - margin - rightMargin);
   let widestLine = 0;
   for (const line of preparedLines) {
     const fullLineText = line.map((w) => w.fullText).join(" ");
     const m = ctx.measureText(fullLineText).width;
     if (m > widestLine) widestLine = m;
+  }
+  if (isScroll) {
+    for (const neighbor of [activeGroup.prev_line, activeGroup.next_line]) {
+      if (!neighbor) continue;
+      const fullLineText = neighbor.map((w) => transformText(w.text)).join(" ");
+      const m = ctx.measureText(fullLineText).width;
+      if (m > widestLine) widestLine = m;
+    }
   }
   if (widestLine > maxAllowedWidth && widestLine > 0) {
     fontSize = Math.max(12, fontSize * (maxAllowedWidth / widestLine));
@@ -528,7 +609,10 @@ export function renderOverlayFrame(ctx, width, height, songTime, groups, style =
   let groupScale = 1;
   let offsetY = 0;
 
-  if (anim === "pop") {
+  if (isScroll) {
+    const p = easeOutCubic(elapsed / 0.22);
+    offsetY = (1 - p) * 28 * scale;
+  } else if (anim === "pop") {
     const p = clamp(elapsed / 0.14, 0, 1);
     groupScale = 0.82 + 0.18 * easeOutBack(p);
     alpha = clamp(elapsed / 0.06, 0, 1);
@@ -544,10 +628,8 @@ export function renderOverlayFrame(ctx, width, height, songTime, groups, style =
 
   const lineHeight = fontSize * 1.24;
   const totalHeight = lineHeight * preparedLines.length;
-  const align = ["left", "right"].includes(cfg.text_align) ? cfg.text_align : "center";
-  const margin = width * ALIGN_MARGIN;
-  const centerX = align === "left" ? margin : align === "right" ? width - margin : width / 2;
-  const centerY = height * clamp(Number(cfg.position_y) || 0.55, 0.12, 0.88) + offsetY;
+  const centerX = align === "left" ? margin : align === "right" ? width - rightMargin : width / 2;
+  const centerY = height * placement.posY + offsetY;
 
   ctx.globalAlpha = clamp(alpha, 0, 1);
   ctx.translate(centerX, centerY);
@@ -642,6 +724,36 @@ export function renderOverlayFrame(ctx, width, height, songTime, groups, style =
       cursorX += wWidth + spaceWidth;
     });
   });
+
+  if (isScroll) {
+    const neighborSize = Math.max(10, fontSize * 0.82);
+    const rowGap = fontSize * 1.48;
+    ctx.save();
+    setFont(neighborSize);
+    ctx.textAlign = align === "left" ? "left" : align === "right" ? "right" : "center";
+    ctx.textBaseline = "middle";
+    const neighbors = [
+      { line: activeGroup.prev_line, dir: -1, opacity: 0.36 },
+      { line: activeGroup.next_line, dir: 1, opacity: 0.42 },
+    ];
+    for (const { line, dir, opacity } of neighbors) {
+      if (!line || !line.length) continue;
+      const text = line.map((w) => transformText(w.text)).join(" ");
+      if (!text) continue;
+      ctx.save();
+      ctx.globalAlpha = clamp(alpha * opacity, 0, 1);
+      if (cfg.shadow) {
+        ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
+        ctx.shadowBlur = 8 * scale;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 3 * scale;
+      }
+      ctx.fillStyle = cfg.text_color || "#FFFFFF";
+      ctx.fillText(text, 0, dir * rowGap);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
 
   ctx.restore();
   drawHookBanner(ctx, width, height, cfg, clipTime);

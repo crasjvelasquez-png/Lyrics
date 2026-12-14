@@ -156,6 +156,7 @@ const el = {
   valFontSize: document.querySelector("#val-font-size"),
   ctrlPositionY: document.querySelector("#ctrl-position-y"),
   valPositionY: document.querySelector("#val-position-y"),
+  positionModeInputs: document.querySelectorAll('input[name="position_mode"]'),
   ctrlTextColor: document.querySelector("#ctrl-text-color"),
   ctrlHighlightColor: document.querySelector("#ctrl-highlight-color"),
   swatchRows: document.querySelectorAll(".color-swatch-row"),
@@ -1159,6 +1160,13 @@ function renderPresets() {
     preview.style.fontFamily = fontSpec.family;
     preview.style.fontWeight = String(fontSpec.weight);
     preview.style.justifyItems = s.text_align === "left" ? "start" : s.text_align === "right" ? "end" : "center";
+    if (Number(s.position_y) <= 0.30) {
+      preview.style.alignItems = "start";
+      preview.style.paddingTop = "10px";
+    } else if (Number(s.position_y) >= 0.70) {
+      preview.style.alignItems = "end";
+      preview.style.paddingBottom = "10px";
+    }
     preview.style.paddingInline = "12px";
 
     const sample = document.createElement("span");
@@ -1175,21 +1183,42 @@ function renderPresets() {
       sample.style.textShadow = "0 2px 6px rgba(0,0,0,0.85)";
     }
 
-    const w1 = document.createElement("span");
-    const w2 = document.createElement("span");
-    if (s.display_mode === "stack") {
-      sample.classList.add("is-stacked");
+    if (s.display_mode === "scroll") {
+      sample.classList.add("is-scroll");
+      const prevEl = document.createElement("span");
+      prevEl.className = "preset-scroll-dim";
+      prevEl.textContent = letterCase("hold on", s);
+      const curEl = document.createElement("span");
+      curEl.textContent = letterCase("feel the", s);
+      const nextEl = document.createElement("span");
+      nextEl.className = "preset-scroll-dim";
+      nextEl.textContent = letterCase("rhythm", s);
+      sample.append(prevEl, curEl, nextEl);
+    } else if (s.position_mode && s.position_mode !== "fixed") {
+      sample.classList.add("is-dynamic");
+      const w1 = document.createElement("span");
+      const w2 = document.createElement("span");
       w1.textContent = letterCase("Feel", s);
       w2.textContent = letterCase("the", s);
-    } else if (Number(s.words_per_chunk) === 1 && s.display_mode !== "lines") {
-      w1.textContent = letterCase("Feel", s);
-      w2.textContent = "";
+      w2.style.color = s.highlight_color;
+      sample.append(w1, w2);
     } else {
-      w1.textContent = letterCase("Feel ", s);
-      w2.textContent = letterCase("the", s);
+      const w1 = document.createElement("span");
+      const w2 = document.createElement("span");
+      if (s.display_mode === "stack") {
+        sample.classList.add("is-stacked");
+        w1.textContent = letterCase("Feel", s);
+        w2.textContent = letterCase("the", s);
+      } else if (Number(s.words_per_chunk) === 1 && s.display_mode !== "lines") {
+        w1.textContent = letterCase("Feel", s);
+        w2.textContent = "";
+      } else {
+        w1.textContent = letterCase("Feel ", s);
+        w2.textContent = letterCase("the", s);
+      }
+      w2.style.color = s.highlight_color;
+      sample.append(w1, w2);
     }
-    w2.style.color = s.highlight_color;
-    sample.append(w1, w2);
     preview.appendChild(sample);
 
     const nameRow = document.createElement("div");
@@ -1321,11 +1350,14 @@ function syncControlsFromStyle() {
   el.alignInputs.forEach((inp) => {
     inp.checked = inp.value === (s.text_align || "center");
   });
+  el.positionModeInputs.forEach((inp) => {
+    inp.checked = inp.value === (s.position_mode || "fixed");
+  });
   const caseValue = s.uppercase ? "upper" : s.lowercase ? "lower" : "as_typed";
   el.caseInputs.forEach((inp) => {
     inp.checked = inp.value === caseValue;
   });
-  el.densityWordsWrap.hidden = s.display_mode === "lines";
+  el.densityWordsWrap.hidden = s.display_mode === "lines" || s.display_mode === "scroll";
 
   el.ctrlLinesVisible.value = String(s.lines_visible);
   el.valLinesVisible.textContent = String(s.lines_visible);
@@ -3004,6 +3036,11 @@ el.ctrlFontSize.addEventListener("input", () => {
 });
 el.ctrlPositionY.addEventListener("input", () => {
   updateStyle({ position_y: Number(el.ctrlPositionY.value) / 100 });
+});
+el.positionModeInputs.forEach((inp) => {
+  inp.addEventListener("change", () => {
+    if (inp.checked) updateStyle({ position_mode: inp.value });
+  });
 });
 
 el.swatchRows.forEach((row) => {
